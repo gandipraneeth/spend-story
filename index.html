@@ -2,9 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Spend Story turns your expenses into a weekly money story, with a round-up savings simulator. Works fully offline." />
+  <meta name="theme-color" content="#0b1530" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Spend Story" />
   <title>Spend Story — Your week in money, told as a story</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -27,6 +35,7 @@
       </label>
       <button type="button" id="sampleBtn" class="btn btn-ghost">Load sample week</button>
       <button type="button" id="exportBtn" class="btn btn-ghost">Export CSV</button>
+      <button type="button" id="install-btn" class="btn btn-ghost install-btn" hidden>Install app</button>
     </div>
   </header>
 
@@ -142,6 +151,7 @@
 
   <footer class="site-footer">
     <p>Spend Story runs entirely in your browser — your data never leaves this device.</p>
+    <p><a class="privacy-link" href="privacy.html">Privacy Policy</a></p>
   </footer>
 
   <script src="core.js"></script>

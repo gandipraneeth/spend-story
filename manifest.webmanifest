@@ -1,0 +1,68 @@
+{
+  "background_color": "#070d1f",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "description": "Turn your expenses into a weekly money story with smart categories, charts, and a round-up savings simulator. Private and offline.",
+  "dir": "ltr",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": ".",
+  "lang": "en",
+  "name": "Spend Story — Your Week in Money",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "Spend Story",
+  "start_url": ".",
+  "theme_color": "#0b1530",
+  "screenshots": [
+    {
+      "src": "store/screenshots/01-home.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Spend Story home — add an expense"
+    },
+    {
+      "src": "store/screenshots/02-story.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Your weekly money story with insights"
+    },
+    {
+      "src": "store/screenshots/03-charts.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Seven-day chart and category donut"
+    },
+    {
+      "src": "store/screenshots/04-roundup.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Round-up savings simulator and expense list"
+    }
+  ]
+}

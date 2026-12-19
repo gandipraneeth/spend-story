@@ -55,6 +55,20 @@ No installation needed. Either:
 
    Then visit the local address it prints.
 
+## 📲 Install as an app (PWA)
+
+Spend Story is a Progressive Web App. When it's served over HTTPS (for example from GitHub Pages):
+
+- **Android / Chrome:** tap **Install app** in the header (or the browser's install prompt) to add it to your home screen. It opens full-screen and works offline.
+- **iPhone / Safari:** tap Share → **Add to Home Screen**.
+- A service worker (`sw.js`) caches the app shell, so after the first visit the app loads instantly with no connection — your expenses stay on your device either way.
+
+### Google Play (Trusted Web Activity)
+
+The PWA is packaged for Google Play as a Trusted Web Activity (TWA). Store copy, icons, a feature graphic, and screenshots live in [`store/`](./store/listing.md). In short: deploy to GitHub Pages, generate the Android package with Bubblewrap or PWABuilder, publish `assetlinks.json` for Digital Asset Links, and submit with the listing in `store/listing.md`.
+
+Privacy: see [privacy.html](./privacy.html) — no accounts, no bank connections, no tracking; data stays on your device.
+
 ## 🧪 Tests
 
 The core logic (categorization, weekly totals, round-ups, insights, CSV) is covered by Node's built-in test runner:
@@ -71,8 +85,13 @@ spend-story/
 ├── styles.css          # dark, responsive UI (system fonts only)
 ├── core.js             # pure logic — categories, totals, insights, CSV (browser + Node)
 ├── app.js              # UI wiring and hand-drawn canvas charts
+├── manifest.webmanifest # PWA install metadata
+├── sw.js               # offline service worker (app-shell cache)
+├── privacy.html        # privacy policy (also the Play Store privacy URL)
+├── icons/              # PWA icons (192/512/maskable/apple-touch)
 ├── test/
 │   └── core.test.js    # node:test suite for core.js
+├── store/              # Google Play listing copy, feature graphic, screenshots
 └── assets/
     └── banner.svg      # project banner
 ```
