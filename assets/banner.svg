@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Spend Story — Your week in money, told as a story">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070D1F"/>
+      <stop offset="0.5" stop-color="#0B2A3A"/>
+      <stop offset="1" stop-color="#241B5E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#818CF8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="360" fill="url(#bg)"/>
+  <ellipse cx="980" cy="60" rx="380" ry="190" fill="url(#glow)"/>
+  <ellipse cx="120" cy="340" rx="340" ry="160" fill="url(#glow)" opacity="0.6"/>
+
+  <!-- story bars: a week of spending -->
+  <g>
+    <rect x="838" y="238" width="34" height="62" rx="8" fill="#2DD4BF" opacity="0.55"/>
+    <rect x="886" y="196" width="34" height="104" rx="8" fill="#2DD4BF" opacity="0.75"/>
+    <rect x="934" y="220" width="34" height="80" rx="8" fill="#38BDF8" opacity="0.75"/>
+    <rect x="982" y="150" width="34" height="150" rx="8" fill="#818CF8"/>
+    <rect x="1030" y="182" width="34" height="118" rx="8" fill="#818CF8" opacity="0.8"/>
+    <rect x="1078" y="210" width="34" height="90" rx="8" fill="#F472B6" opacity="0.75"/>
+    <rect x="1126" y="170" width="34" height="130" rx="8" fill="#2DD4BF"/>
+    <line x1="826" y1="302" x2="1174" y2="302" stroke="#3B4E86" stroke-width="2"/>
+  </g>
+
+  <!-- round-up coins -->
+  <g font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="700">
+    <circle cx="905" cy="118" r="22" fill="#F59E0B"/>
+    <text x="905" y="126" text-anchor="middle" font-size="20" fill="#3A2503">¢</text>
+    <circle cx="1015" cy="92" r="17" fill="#FBBF24"/>
+    <text x="1015" y="99" text-anchor="middle" font-size="16" fill="#3A2503">¢</text>
+    <circle cx="1108" cy="120" r="14" fill="#F59E0B" opacity="0.85"/>
+    <text x="1108" y="126" text-anchor="middle" font-size="13" fill="#3A2503">¢</text>
+  </g>
+
+  <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="80" y="112" font-size="20" font-weight="600" letter-spacing="5" fill="#5EEAD4">PERSONAL FINANCE, GENTLY</text>
+    <text x="76" y="192" font-size="90" font-weight="800" fill="#F8FAFC">Spend Story</text>
+    <rect x="82" y="216" width="280" height="5" rx="2.5" fill="url(#accent)"/>
+    <text x="80" y="262" font-size="28" font-weight="500" fill="#C7D2FE">Your week in money, told as a story</text>
+    <text x="80" y="298" font-size="18" fill="#9DB0D8">Weekly insights · hand-drawn charts · round-up savings · fully offline</text>
+  </g>
+</svg>

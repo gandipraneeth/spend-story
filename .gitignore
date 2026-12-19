@@ -1,0 +1,12 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node (tests use the built-in runner; no dependencies expected)
+node_modules/
+
+# Local exports & scratch
+*.csv
+*.log

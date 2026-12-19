@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Spend Story turns your expenses into a weekly money story, with a round-up savings simulator. Works fully offline." />
+  <title>Spend Story — Your week in money, told as a story</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">§</span>
+      <div>
+        <h1>Spend Story</h1>
+        <p>Your week in money, told as a story.</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <label class="control">
+        <span>Currency</span>
+        <select id="currencySelect" aria-label="Currency">
+          <option value="$">$ Dollar</option>
+          <option value="₹">₹ Rupee</option>
+          <option value="€">€ Euro</option>
+        </select>
+      </label>
+      <button type="button" id="sampleBtn" class="btn btn-ghost">Load sample week</button>
+      <button type="button" id="exportBtn" class="btn btn-ghost">Export CSV</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card story-card" aria-labelledby="storyHeading">
+      <h2 id="storyHeading">📖 Your story this week</h2>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-value" id="weekTotal">—</span>
+          <span class="stat-label">Spent · last 7 days</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="monthTotal">—</span>
+          <span class="stat-label">Spent · last 30 days</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="purchaseCount">—</span>
+          <span class="stat-label">Purchases this week</span>
+        </div>
+      </div>
+      <ul id="insights" class="insights"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="addHeading">
+      <h2 id="addHeading">Add an expense</h2>
+      <form id="expenseForm" novalidate>
+        <div class="field">
+          <label for="amountInput">Amount</label>
+          <input id="amountInput" name="amount" type="number" inputmode="decimal"
+                 min="0.01" step="0.01" placeholder="12.50" required />
+        </div>
+        <div class="field">
+          <label for="noteInput">What was it?</label>
+          <input id="noteInput" name="note" type="text" placeholder="e.g. Morning coffee"
+                 autocomplete="off" />
+          <p class="hint" id="detectHint" aria-live="polite"></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="dateInput">Date</label>
+            <input id="dateInput" name="date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="categorySelect">Category</label>
+            <select id="categorySelect" name="category">
+              <option value="">Auto-detect</option>
+              <option>Food</option>
+              <option>Transport</option>
+              <option>Shopping</option>
+              <option>Bills</option>
+              <option>Fun</option>
+              <option>Health</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary">Add expense</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="weekHeading">
+      <h2 id="weekHeading">Your last 7 days</h2>
+      <canvas id="weekChart" class="chart" role="img"
+              aria-label="Bar chart of spending per day for the last seven days"></canvas>
+    </section>
+
+    <section class="card" aria-labelledby="donutHeading">
+      <h2 id="donutHeading">Where it went</h2>
+      <div class="donut-wrap">
+        <canvas id="donutChart" class="chart donut" role="img"
+                aria-label="Donut chart of spending by category this week"></canvas>
+        <ul id="legend" class="legend"></ul>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="roundupHeading">
+      <h2 id="roundupHeading">🪙 Round-up simulator</h2>
+      <p class="muted">What if every purchase quietly rounded up, and the difference went to savings?</p>
+      <div class="field">
+        <label for="roundToSelect">Round up to the nearest</label>
+        <select id="roundToSelect">
+          <option value="1">1</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+        </select>
+      </div>
+      <div class="hero-stats two">
+        <div class="stat">
+          <span class="stat-value accent" id="roundWeek">—</span>
+          <span class="stat-label">Would have saved · this week</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value accent" id="roundMonth">—</span>
+          <span class="stat-label">Would have saved · this month</span>
+        </div>
+      </div>
+      <p class="muted small" id="roundNote"></p>
+    </section>
+
+    <section class="card list-card" aria-labelledby="listHeading">
+      <div class="list-head">
+        <h2 id="listHeading">Expenses</h2>
+        <button type="button" id="clearBtn" class="btn btn-ghost btn-small">Clear all</button>
+      </div>
+      <p id="emptyState" class="empty" hidden>
+        No expenses yet. Add your first one above, or tap <strong>Load sample week</strong>
+        to see your story come to life.
+      </p>
+      <ul id="expenseList" class="expense-list"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Spend Story runs entirely in your browser — your data never leaves this device.</p>
+  </footer>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

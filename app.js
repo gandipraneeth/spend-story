@@ -1,0 +1,301 @@
+'use strict';
+/* Spend Story — browser UI. All logic lives in core.js; this file only renders. */
+(function () {
+  var core = window.SpendStoryCore;
+  var STORAGE_KEY = 'spendStory.expenses.v1';
+  var SETTINGS_KEY = 'spendStory.settings.v1';
+
+  var els = {
+    form: document.getElementById('expenseForm'),
+    amount: document.getElementById('amountInput'),
+    note: document.getElementById('noteInput'),
+    date: document.getElementById('dateInput'),
+    category: document.getElementById('categorySelect'),
+    detectHint: document.getElementById('detectHint'),
+    formError: document.getElementById('formError'),
+    currency: document.getElementById('currencySelect'),
+    roundTo: document.getElementById('roundToSelect'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    exportBtn: document.getElementById('exportBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    list: document.getElementById('expenseList'),
+    empty: document.getElementById('emptyState'),
+    insights: document.getElementById('insights'),
+    weekTotal: document.getElementById('weekTotal'),
+    monthTotal: document.getElementById('monthTotal'),
+    purchaseCount: document.getElementById('purchaseCount'),
+    roundWeek: document.getElementById('roundWeek'),
+    roundMonth: document.getElementById('roundMonth'),
+    roundNote: document.getElementById('roundNote'),
+    legend: document.getElementById('legend'),
+    weekChart: document.getElementById('weekChart'),
+    donutChart: document.getElementById('donutChart')
+  };
+
+  function load(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (err) {
+      return fallback;
+    }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage unavailable */ }
+  }
+
+  var expenses = load(STORAGE_KEY, []);
+  if (!Array.isArray(expenses)) expenses = [];
+  var settings = load(SETTINGS_KEY, { currency: '$', roundTo: 5 });
+  if (['$', '₹', '€'].indexOf(settings.currency) === -1) settings.currency = '$';
+  if ([1, 5, 10].indexOf(Number(settings.roundTo)) === -1) settings.roundTo = 5;
+
+  els.currency.value = settings.currency;
+  els.roundTo.value = String(settings.roundTo);
+  els.date.value = core.todayStr();
+
+  function money(n) { return core.formatMoney(n, settings.currency); }
+  function persist() { save(STORAGE_KEY, expenses); save(SETTINGS_KEY, settings); }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- canvas helpers ---------- */
+
+  function setupCanvas(canvas) {
+    var ratio = window.devicePixelRatio || 1;
+    var width = canvas.clientWidth;
+    var height = canvas.clientHeight;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return { ctx: ctx, width: width, height: height };
+  }
+
+  function drawEmptyChart(ctx, width, height, message) {
+    ctx.fillStyle = '#9db0d8';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(message, width / 2, height / 2);
+  }
+
+  function drawWeekChart() {
+    var setup = setupCanvas(els.weekChart);
+    var ctx = setup.ctx, width = setup.width, height = setup.height;
+    ctx.clearRect(0, 0, width, height);
+    var days = core.weeklyTotals(expenses, core.todayStr());
+    var max = Math.max.apply(null, days.map(function (d) { return d.total; }).concat([1]));
+
+    var padL = 8, padR = 8, padT = 26, padB = 30;
+    var chartW = width - padL - padR;
+    var chartH = height - padT - padB;
+    var slot = chartW / days.length;
+    var barW = Math.min(44, slot * 0.58);
+
+    if (days.every(function (d) { return d.total === 0; })) {
+      drawEmptyChart(ctx, width, height, 'No spending in the last 7 days yet.');
+      return;
+    }
+
+    days.forEach(function (day, i) {
+      var h = (day.total / max) * chartH;
+      var x = padL + slot * i + (slot - barW) / 2;
+      var y = padT + chartH - h;
+
+      var grad = ctx.createLinearGradient(0, y, 0, y + h);
+      grad.addColorStop(0, '#2dd4bf');
+      grad.addColorStop(1, '#818cf8');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, barW, Math.max(h, 2), 6);
+      else ctx.rect(x, y, barW, Math.max(h, 2));
+      ctx.fill();
+
+      ctx.fillStyle = '#eef2ff';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      if (day.total > 0) ctx.fillText(money(day.total), x + barW / 2, y - 7);
+
+      ctx.fillStyle = '#9db0d8';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText(day.day, x + barW / 2, padT + chartH + 19);
+    });
+  }
+
+  function drawDonut() {
+    var setup = setupCanvas(els.donutChart);
+    var ctx = setup.ctx, width = setup.width, height = setup.height;
+    ctx.clearRect(0, 0, width, height);
+    var today = core.todayStr();
+    var week = core.inRange(expenses, core.addDays(today, -6), today);
+    var cats = core.totalsByCategory(week);
+    var total = core.sumAmounts(week);
+
+    els.legend.innerHTML = cats.map(function (c) {
+      var pct = total > 0 ? Math.round((c.total / total) * 100) : 0;
+      return '<li><span class="swatch" style="background:' + c.color + '"></span>' +
+        escapeHtml(c.category) + ' · ' + pct + '%<span class="amt">' + money(c.total) + '</span></li>';
+    }).join('') || '<li class="muted">Nothing this week yet.</li>';
+
+    if (!cats.length || total <= 0) {
+      drawEmptyChart(ctx, width, height, 'No category data this week.');
+      return;
+    }
+
+    var cx = width / 2, cy = height / 2;
+    var radius = Math.min(width, height) / 2 - 14;
+    var inner = radius * 0.58;
+    var angle = -Math.PI / 2;
+
+    cats.forEach(function (c) {
+      var sweep = (c.total / total) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, angle, angle + sweep);
+      ctx.arc(cx, cy, inner, angle + sweep, angle, true);
+      ctx.closePath();
+      ctx.fillStyle = c.color;
+      ctx.fill();
+      angle += sweep;
+    });
+
+    ctx.fillStyle = '#eef2ff';
+    ctx.font = 'bold 19px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(money(total), cx, cy + 2);
+    ctx.fillStyle = '#9db0d8';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('this week', cx, cy + 20);
+  }
+
+  /* ---------- rendering ---------- */
+
+  function render() {
+    var today = core.todayStr();
+    var week = core.inRange(expenses, core.addDays(today, -6), today);
+    var month = core.inRange(expenses, core.addDays(today, -29), today);
+
+    els.weekTotal.textContent = money(core.sumAmounts(week));
+    els.monthTotal.textContent = money(core.sumAmounts(month));
+    els.purchaseCount.textContent = String(week.length);
+
+    els.insights.innerHTML = core.generateInsights(expenses, {
+      symbol: settings.currency,
+      roundTo: settings.roundTo,
+      endDate: today
+    }).map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('');
+
+    var savedWeek = core.roundUpTotal(week, settings.roundTo);
+    var savedMonth = core.roundUpTotal(month, settings.roundTo);
+    els.roundWeek.textContent = money(savedWeek);
+    els.roundMonth.textContent = money(savedMonth);
+    els.roundNote.textContent = week.length
+      ? 'Across ' + week.length + ' purchases this week, that is about ' +
+        money(savedWeek / week.length) + ' tucked away per purchase.'
+      : 'Add a few expenses and the simulator will show your hidden savings.';
+
+    els.empty.hidden = expenses.length > 0;
+    els.list.innerHTML = core.sortNewestFirst(expenses).map(function (e) {
+      var color = core.CATEGORY_COLORS[e.category] || core.CATEGORY_COLORS.Other;
+      return '<li class="expense">' +
+        '<span class="dot" style="background:' + color + '" aria-hidden="true"></span>' +
+        '<span class="meta"><span class="note">' + escapeHtml(e.note) + '</span>' +
+        '<span class="sub">' + escapeHtml(e.category) + ' · ' + escapeHtml(e.date) + '</span></span>' +
+        '<span class="amount">' + money(e.amount) + '</span>' +
+        '<button type="button" class="delete" data-id="' + escapeHtml(e.id) +
+        '" aria-label="Delete expense ' + escapeHtml(e.note) + '">Delete</button>' +
+        '</li>';
+    }).join('');
+
+    drawWeekChart();
+    drawDonut();
+    persist();
+  }
+
+  /* ---------- events ---------- */
+
+  els.note.addEventListener('input', function () {
+    var note = els.note.value.trim();
+    els.detectHint.textContent = note && !els.category.value
+      ? 'Looks like: ' + core.categorize(note)
+      : '';
+  });
+  els.category.addEventListener('change', function () {
+    els.detectHint.textContent = els.category.value ? '' : els.detectHint.textContent;
+  });
+
+  els.form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var expense = core.createExpense({
+      amount: els.amount.value,
+      note: els.note.value,
+      date: els.date.value,
+      category: els.category.value || undefined
+    });
+    if (!expense) {
+      els.formError.textContent = 'Please enter an amount greater than zero.';
+      els.formError.hidden = false;
+      els.amount.focus();
+      return;
+    }
+    els.formError.hidden = true;
+    expenses.push(expense);
+    els.amount.value = '';
+    els.note.value = '';
+    els.category.value = '';
+    els.detectHint.textContent = '';
+    els.date.value = core.todayStr();
+    render();
+    els.amount.focus();
+  });
+
+  els.list.addEventListener('click', function (event) {
+    var btn = event.target.closest('.delete');
+    if (!btn) return;
+    expenses = expenses.filter(function (e) { return e.id !== btn.dataset.id; });
+    render();
+  });
+
+  els.currency.addEventListener('change', function () {
+    settings.currency = els.currency.value;
+    render();
+  });
+
+  els.roundTo.addEventListener('change', function () {
+    settings.roundTo = Number(els.roundTo.value);
+    render();
+  });
+
+  els.sampleBtn.addEventListener('click', function () {
+    expenses = core.sampleExpenses(core.todayStr());
+    render();
+  });
+
+  els.clearBtn.addEventListener('click', function () {
+    expenses = [];
+    render();
+  });
+
+  els.exportBtn.addEventListener('click', function () {
+    var blob = new Blob([core.buildCsv(expenses)], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'spend-story.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { drawWeekChart(); drawDonut(); }, 120);
+  });
+
+  render();
+})();
