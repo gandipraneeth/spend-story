@@ -103,3 +103,5 @@ Money tools often make people feel judged by numbers. Spend Story tries the oppo
 ## 📄 License
 
 MIT — see [LICENSE](./LICENSE). Built from scratch; all code and artwork are original.
+
+Built by [Praneeth Gandi](https://github.com/gandipraneeth).
