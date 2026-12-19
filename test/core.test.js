@@ -116,9 +116,72 @@ test('generateInsights handles the empty state', () => {
 test('buildCsv escapes commas and quotes', () => {
   const list = [exp(12.5, 'Lunch, "special" deal', END)];
   const csv = core.buildCsv(list);
-  assert.ok(csv.startsWith('date,amount,category,note\n'));
+  assert.ok(csv.startsWith('\uFEFFdate,amount,category,note\n'), 'starts with UTF-8 BOM + header');
   assert.match(csv, /"Lunch, ""special"" deal"/);
   assert.match(csv, /12\.50/);
+});
+
+test('buildCsv quotes CR fields and neutralizes formula injection', () => {
+  const list = [
+    exp(3, '=2+5', END),
+    exp(4, 'line one\rline two', END),
+    exp(5, '@SUM(A1:A9)', END),
+    exp(6, '+bonus', END),
+    exp(7, '-refund note', END)
+  ];
+  const csv = core.buildCsv(list);
+  assert.match(csv, /,'=2\+5\n/, 'leading = is apostrophe-prefixed');
+  assert.match(csv, /,'@SUM\(A1:A9\)\n/);
+  assert.match(csv, /,'\+bonus\n/);
+  assert.match(csv, /,'-refund note\n/);
+  assert.match(csv, /"line one\rline two"/, 'CR-containing field is quoted');
+});
+
+test('categorize matches whole words, not substrings', () => {
+  assert.notEqual(core.categorize('Cabernet wine'), 'Transport', '"cab" must not match "Cabernet"');
+  assert.notEqual(core.categorize('Water bottle'), 'Bills', '"water" alone is not a bill');
+  assert.notEqual(core.categorize('Hotel booking'), 'Shopping', '"book" must not match "booking"');
+  assert.equal(core.categorize('Water bill'), 'Bills');
+  assert.equal(core.categorize('Cab ride home'), 'Transport');
+  assert.equal(core.categorize('Team lunch'), 'Food', '"tea" must not match "team", lunch still wins');
+  assert.equal(core.categorize('Movie tickets'), 'Fun', 'plurals still match');
+  assert.equal(core.categorize('Phone bill payment'), 'Bills', 'multi-word keywords match');
+});
+
+test('parseDate rejects impossible dates', () => {
+  assert.ok(Number.isNaN(core.parseDate('2026-02-30')));
+  assert.ok(Number.isNaN(core.parseDate('2026-13-01')));
+  assert.ok(Number.isNaN(core.parseDate('2026-00-10')));
+  assert.ok(Number.isNaN(core.parseDate('not-a-date')));
+  assert.equal(core.toDateStr(core.parseDate('2026-02-28')), '2026-02-28');
+  assert.equal(core.createExpense({ amount: 5, note: 'x', date: '2026-02-30' }).date, core.todayStr(),
+    'invalid expense date falls back to today instead of rolling over');
+});
+
+test('formatMoney handles huge values and Indian grouping', () => {
+  const huge = core.formatMoney(1e21, '$');
+  assert.ok(!huge.includes('e+'), 'no exponential notation: ' + huge);
+  assert.equal(core.formatMoney(123456.5, '₹'), '₹1,23,456.50');
+  assert.equal(core.formatMoney(123456.5, '$'), '$123,456.50');
+  assert.equal(core.formatMoney(-5, '$'), '-$5.00');
+});
+
+test('generateInsights does not call old spending "this week"', () => {
+  const list = [exp(40, 'groceries', '2026-11-20'), exp(10, 'coffee', '2026-11-21')];
+  const insights = core.generateInsights(list, { symbol: '$', roundTo: 5, endDate: END });
+  const text = insights.join(' ');
+  assert.match(text, /Nothing new in the last 7 days/);
+  assert.match(text, /Across all your recorded spending, Food is your biggest theme/);
+  assert.ok(!/biggest theme this week/.test(text));
+});
+
+test('normalizeSettings survives corrupt storage', () => {
+  assert.deepEqual(core.normalizeSettings(null), { currency: '$', roundTo: 5 });
+  assert.deepEqual(core.normalizeSettings(5), { currency: '$', roundTo: 5 });
+  assert.deepEqual(core.normalizeSettings('junk'), { currency: '$', roundTo: 5 });
+  assert.deepEqual(core.normalizeSettings([1, 2]), { currency: '$', roundTo: 5 });
+  assert.deepEqual(core.normalizeSettings({ currency: '₹', roundTo: 10 }), { currency: '₹', roundTo: 10 });
+  assert.deepEqual(core.normalizeSettings({ currency: '£', roundTo: 7 }), { currency: '$', roundTo: 5 });
 });
 
 test('sampleExpenses produces a realistic, categorizable week', () => {

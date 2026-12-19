@@ -5,6 +5,7 @@
   if (!core) return; /* core.js failed to load; leave the static page readable */
   var STORAGE_KEY = 'spendStory.expenses.v1';
   var SETTINGS_KEY = 'spendStory.settings.v1';
+  var BACKUP_KEY = 'spendStory.backup.v1';
 
   var els = {
     form: document.getElementById('expenseForm'),
@@ -30,7 +31,13 @@
     roundNote: document.getElementById('roundNote'),
     legend: document.getElementById('legend'),
     weekChart: document.getElementById('weekChart'),
-    donutChart: document.getElementById('donutChart')
+    weekTableBody: document.getElementById('weekTableBody'),
+    donutChart: document.getElementById('donutChart'),
+    undoBar: document.getElementById('undoBar'),
+    undoText: document.getElementById('undoText'),
+    undoBtn: document.getElementById('undoBtn'),
+    undoDismiss: document.getElementById('undoDismiss'),
+    listHeading: document.getElementById('listHeading')
   };
 
   function load(key, fallback) {
@@ -47,9 +54,9 @@
 
   var expenses = load(STORAGE_KEY, []);
   if (!Array.isArray(expenses)) expenses = [];
-  var settings = load(SETTINGS_KEY, { currency: '$', roundTo: 5 });
-  if (['$', '₹', '€'].indexOf(settings.currency) === -1) settings.currency = '$';
-  if ([1, 5, 10].indexOf(Number(settings.roundTo)) === -1) settings.roundTo = 5;
+  // Guard against corrupt stored settings (null/number/string) —
+  // normalizeSettings always returns a usable shape.
+  var settings = core.normalizeSettings(load(SETTINGS_KEY, null));
 
   els.currency.value = settings.currency;
   els.roundTo.value = String(settings.roundTo);
@@ -243,16 +250,57 @@
 
     drawWeekChart();
     drawDonut();
-    persist();
+    renderWeekTable();
+    // Note: render() deliberately does NOT persist. Saving happens in
+    // the mutation handlers, so a first render can never overwrite
+    // stored data (e.g. recoverable-but-corrupt storage).
+  }
+
+  /* Text alternative for the week chart: the same daily totals as a
+     table, kept visually hidden but available to screen readers. */
+  function renderWeekTable() {
+    if (!els.weekTableBody) return;
+    var days = core.weeklyTotals(expenses, core.todayStr());
+    els.weekTableBody.innerHTML = days.map(function (d) {
+      return '<tr><th scope="row">' + escapeHtml(d.day) + ' ' + escapeHtml(d.date) + '</th>' +
+        '<td>' + escapeHtml(money(d.total)) + '</td>' +
+        '<td>' + d.count + (d.count === 1 ? ' purchase' : ' purchases') + '</td></tr>';
+    }).join('');
+  }
+
+  /* ---------- undo for destructive actions ---------- */
+
+  function showUndo(message) {
+    if (!els.undoBar) return;
+    els.undoText.textContent = message;
+    els.undoBar.hidden = false;
+  }
+
+  function hideUndo() {
+    if (els.undoBar) els.undoBar.hidden = true;
+  }
+
+  // Snapshot current expenses so a destructive action can be undone.
+  function stashBackup() {
+    save(BACKUP_KEY, expenses);
+  }
+
+  function clearBackup() {
+    try { localStorage.removeItem(BACKUP_KEY); } catch (err) { /* storage unavailable */ }
   }
 
   /* ---------- events ---------- */
 
+  // The hint is an aria-live region: only rewrite it when the
+  // detected category actually changes, so screen readers are not
+  // spammed on every keystroke.
+  var lastHintCategory = '';
   els.note.addEventListener('input', function () {
     var note = els.note.value.trim();
-    els.detectHint.textContent = note && !els.category.value
-      ? 'Looks like: ' + core.categorize(note)
-      : '';
+    var detected = note && !els.category.value ? core.categorize(note) : '';
+    if (detected === lastHintCategory) return;
+    lastHintCategory = detected;
+    els.detectHint.textContent = detected ? 'Looks like: ' + detected : '';
   });
   els.category.addEventListener('change', function () {
     els.detectHint.textContent = els.category.value ? '' : els.detectHint.textContent;
@@ -274,10 +322,12 @@
     }
     els.formError.hidden = true;
     expenses.push(expense);
+    persist();
     els.amount.value = '';
     els.note.value = '';
     els.category.value = '';
     els.detectHint.textContent = '';
+    lastHintCategory = '';
     els.date.value = core.todayStr();
     render();
     els.amount.focus();
@@ -296,29 +346,71 @@
       }
     }
     if (!btn) return;
+    var buttons = Array.prototype.slice.call(els.list.querySelectorAll('.delete'));
+    var index = buttons.indexOf(btn);
     expenses = expenses.filter(function (e) { return e.id !== btn.dataset.id; });
+    persist();
     render();
+    // Keep keyboard focus in the list instead of dropping it to <body>:
+    // focus the next delete button, else the previous, else the heading.
+    var remaining = els.list.querySelectorAll('.delete');
+    var next = remaining[Math.min(index, remaining.length - 1)];
+    if (next) next.focus();
+    else if (els.listHeading) els.listHeading.focus();
   });
 
   els.currency.addEventListener('change', function () {
     settings.currency = els.currency.value;
+    persist();
     render();
   });
 
   els.roundTo.addEventListener('change', function () {
     settings.roundTo = Number(els.roundTo.value);
+    persist();
     render();
   });
 
   els.sampleBtn.addEventListener('click', function () {
+    if (expenses.length &&
+        !window.confirm('Load the sample week? This replaces your current expenses. You can undo right after.')) {
+      return;
+    }
+    stashBackup();
     expenses = core.sampleExpenses(core.todayStr());
+    persist();
     render();
+    showUndo('Sample week loaded — your previous expenses were replaced.');
   });
 
   els.clearBtn.addEventListener('click', function () {
+    if (!expenses.length) return;
+    if (!window.confirm('Clear all expenses? You can undo right after.')) return;
+    stashBackup();
     expenses = [];
+    persist();
     render();
+    showUndo('All expenses cleared.');
   });
+
+  if (els.undoBtn) {
+    els.undoBtn.addEventListener('click', function () {
+      var backup = load(BACKUP_KEY, null);
+      if (Array.isArray(backup)) {
+        expenses = backup;
+        persist();
+        render();
+      }
+      clearBackup();
+      hideUndo();
+    });
+  }
+  if (els.undoDismiss) {
+    els.undoDismiss.addEventListener('click', function () {
+      clearBackup();
+      hideUndo();
+    });
+  }
 
   els.exportBtn.addEventListener('click', function () {
     var csv = core.buildCsv(expenses);
@@ -349,6 +441,12 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { drawWeekChart(); drawDonut(); }, 120);
   }
+  // If a backup from a previous destructive action is still around
+  // (e.g. the page was reloaded), keep the undo option available.
+  if (Array.isArray(load(BACKUP_KEY, null))) {
+    showUndo('A backup of your previous expenses is available.');
+  }
+
   window.addEventListener('resize', scheduleRedraw);
   window.addEventListener('orientationchange', scheduleRedraw);
   if (typeof ResizeObserver !== 'undefined') {

@@ -42,6 +42,8 @@ Load the sample week and Spend Story might tell you:
 
 ## 🚀 How to run
 
+**▶️ Try it live: [gandipraneeth.github.io/spend-story](https://gandipraneeth.github.io/spend-story/)**
+
 No installation needed. Either:
 
 1. **Open it directly** — open `index.html` in any modern browser, or
@@ -95,7 +97,9 @@ spend-story/
 ├── core.js             # pure logic — categories, totals, insights, CSV (browser + Node)
 ├── app.js              # UI wiring and hand-drawn canvas charts
 ├── manifest.webmanifest # PWA install metadata
-├── sw.js               # offline service worker (app-shell cache)
+├── sw.js               # offline service worker (network-first pages, stale-while-revalidate assets)
+├── scripts/
+│   └── stamp-sw.mjs    # stamps the SW cache version from a content hash (run after app changes)
 ├── privacy.html        # privacy policy (also the Play Store privacy URL)
 ├── icons/              # PWA icons (192/512/maskable/apple-touch)
 ├── test/

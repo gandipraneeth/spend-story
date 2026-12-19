@@ -61,7 +61,7 @@
           <span class="stat-label">Purchases this week</span>
         </div>
       </div>
-      <ul id="insights" class="insights"></ul>
+      <ul id="insights" class="insights" aria-live="polite"></ul>
     </section>
 
     <section class="card" aria-labelledby="addHeading">
@@ -105,7 +105,15 @@
     <section class="card" aria-labelledby="weekHeading">
       <h2 id="weekHeading">Your last 7 days</h2>
       <canvas id="weekChart" class="chart" role="img"
-              aria-label="Bar chart of spending per day for the last seven days"></canvas>
+              aria-label="Bar chart of spending per day for the last seven days"
+              aria-describedby="weekTableCaption"></canvas>
+      <table class="visually-hidden">
+        <caption id="weekTableCaption">Spending per day for the last seven days</caption>
+        <thead>
+          <tr><th scope="col">Day</th><th scope="col">Total</th><th scope="col">Purchases</th></tr>
+        </thead>
+        <tbody id="weekTableBody"></tbody>
+      </table>
     </section>
 
     <section class="card" aria-labelledby="donutHeading">
@@ -143,8 +151,13 @@
 
     <section class="card list-card" aria-labelledby="listHeading">
       <div class="list-head">
-        <h2 id="listHeading">Expenses</h2>
+        <h2 id="listHeading" tabindex="-1">Expenses</h2>
         <button type="button" id="clearBtn" class="btn btn-ghost btn-small">Clear all</button>
+      </div>
+      <div id="undoBar" class="undo-bar" role="status" hidden>
+        <span id="undoText"></span>
+        <button type="button" id="undoBtn" class="btn btn-ghost btn-small">Undo</button>
+        <button type="button" id="undoDismiss" class="btn btn-ghost btn-small">Dismiss</button>
       </div>
       <p id="emptyState" class="empty" hidden>
         No expenses yet. Add your first one above, or tap <strong>Load sample week</strong>

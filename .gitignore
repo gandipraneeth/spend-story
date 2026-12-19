@@ -10,3 +10,6 @@ node_modules/
 # Local exports & scratch
 *.csv
 *.log
+
+# Compatibility test evidence (local only)
+compat/
