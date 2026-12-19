@@ -69,6 +69,15 @@ The PWA is packaged for Google Play as a Trusted Web Activity (TWA). Store copy,
 
 Privacy: see [privacy.html](./privacy.html) — no accounts, no bank connections, no tracking; data stays on your device.
 
+## 🌐 Compatibility
+
+Spend Story is built to work on all phone models and web browsers:
+
+- **Supported browsers:** Chrome, Edge, Firefox, Safari (iOS and macOS), and Samsung Internet — current and recent versions. No external fonts, libraries, or network requests are needed, so it also works fully offline after the first load.
+- **Responsive range:** fluid layouts from small phones (320px wide) through tablets to large desktops, in portrait and landscape. Tap targets are at least 44px, inputs use 16px text so iOS Safari does not auto-zoom, and the layout respects notched-device safe areas.
+- **Charts** are drawn on `<canvas>` with device-pixel-ratio scaling and redraw on resize/orientation change, with labels that adapt to narrow screens.
+- **Install on iPhone/iPad:** open the app in Safari, tap **Share**, then **Add to Home Screen**. The app shows this hint automatically on iOS, where there is no install prompt. On Android/Chrome, use the **Install app** button or the browser's install prompt.
+
 ## 🧪 Tests
 
 The core logic (categorization, weekly totals, round-ups, insights, CSV) is covered by Node's built-in test runner:

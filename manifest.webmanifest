@@ -30,7 +30,7 @@
   "id": ".",
   "lang": "en",
   "name": "Spend Story — Your Week in Money",
-  "orientation": "portrait",
+  "orientation": "any",
   "scope": ".",
   "short_name": "Spend Story",
   "start_url": ".",

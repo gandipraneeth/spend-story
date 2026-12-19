@@ -12,7 +12,7 @@
   <title>Spend Story — Your week in money, told as a story</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -38,6 +38,11 @@
       <button type="button" id="install-btn" class="btn btn-ghost install-btn" hidden>Install app</button>
     </div>
   </header>
+
+  <aside id="iosInstallHint" class="ios-hint" hidden>
+    <p>📲 <strong>Install Spend Story:</strong> tap the Share button, then <strong>Add to Home Screen</strong>. It opens full-screen and works offline.</p>
+    <button type="button" id="iosHintDismiss" class="btn btn-ghost btn-small">Dismiss</button>
+  </aside>
 
   <main class="layout">
     <section class="card story-card" aria-labelledby="storyHeading">

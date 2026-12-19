@@ -1,7 +1,7 @@
 /* Spend Story service worker — offline app shell, cache-first. No external requests. */
 'use strict';
 
-var CACHE_NAME = 'spend-story-v1';
+var CACHE_NAME = 'spend-story-v2';
 var APP_SHELL = [
   './',
   'index.html',

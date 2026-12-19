@@ -2,6 +2,7 @@
 /* Spend Story — browser UI. All logic lives in core.js; this file only renders. */
 (function () {
   var core = window.SpendStoryCore;
+  if (!core) return; /* core.js failed to load; leave the static page readable */
   var STORAGE_KEY = 'spendStory.expenses.v1';
   var SETTINGS_KEY = 'spendStory.settings.v1';
 
@@ -66,25 +67,45 @@
   /* ---------- canvas helpers ---------- */
 
   function setupCanvas(canvas) {
-    var ratio = window.devicePixelRatio || 1;
+    var ratio = Math.min(window.devicePixelRatio || 1, 3);
     var width = canvas.clientWidth;
     var height = canvas.clientHeight;
+    if (!width || !height || !canvas.getContext) return null;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     return { ctx: ctx, width: width, height: height };
   }
 
+  function fitFont(ctx, text, maxWidth, startPx, weight) {
+    var px = startPx;
+    ctx.font = (weight || '') + px + 'px system-ui, sans-serif';
+    while (px > 9 && ctx.measureText(text).width > maxWidth) {
+      px -= 1;
+      ctx.font = (weight || '') + px + 'px system-ui, sans-serif';
+    }
+    return px;
+  }
+
   function drawEmptyChart(ctx, width, height, message) {
-    ctx.fillStyle = '#9db0d8';
-    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillStyle = '#a9bde0';
     ctx.textAlign = 'center';
+    fitFont(ctx, message, Math.max(width - 16, 40), 14, '');
     ctx.fillText(message, width / 2, height / 2);
+  }
+
+  function shortMoney(n) {
+    var symbol = settings.currency;
+    var abs = Math.abs(n);
+    if (abs >= 1000) return symbol + (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    return symbol + Math.round(n);
   }
 
   function drawWeekChart() {
     var setup = setupCanvas(els.weekChart);
+    if (!setup) return;
     var ctx = setup.ctx, width = setup.width, height = setup.height;
     ctx.clearRect(0, 0, width, height);
     var days = core.weeklyTotals(expenses, core.todayStr());
@@ -116,18 +137,28 @@
       ctx.fill();
 
       ctx.fillStyle = '#eef2ff';
-      ctx.font = 'bold 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      if (day.total > 0) ctx.fillText(money(day.total), x + barW / 2, y - 7);
+      if (day.total > 0) {
+        /* On narrow screens full amounts collide; use a short label that fits the slot. */
+        var label = slot >= 52 ? money(day.total) : shortMoney(day.total);
+        fitFont(ctx, label, Math.max(slot + 6, 24), slot < 40 ? 11 : 12, 'bold ');
+        var half = ctx.measureText(label).width / 2;
+        var lx = Math.min(Math.max(x + barW / 2, half + 1), Math.max(width - half - 1, half + 1));
+        ctx.fillText(label, lx, y - 7);
+      }
 
-      ctx.fillStyle = '#9db0d8';
-      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillStyle = '#a9bde0';
+      fitFont(ctx, day.day, Math.max(slot, 20), 12, '');
       ctx.fillText(day.day, x + barW / 2, padT + chartH + 19);
     });
   }
 
   function drawDonut() {
     var setup = setupCanvas(els.donutChart);
+    if (!setup) {
+      els.legend.innerHTML = '<li class="muted">Chart unavailable in this browser.</li>';
+      return;
+    }
     var ctx = setup.ctx, width = setup.width, height = setup.height;
     ctx.clearRect(0, 0, width, height);
     var today = core.todayStr();
@@ -163,10 +194,10 @@
     });
 
     ctx.fillStyle = '#eef2ff';
-    ctx.font = 'bold 19px system-ui, sans-serif';
     ctx.textAlign = 'center';
+    fitFont(ctx, money(total), Math.max(inner * 1.8, 30), 19, 'bold ');
     ctx.fillText(money(total), cx, cy + 2);
-    ctx.fillStyle = '#9db0d8';
+    ctx.fillStyle = '#a9bde0';
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillText('this week', cx, cy + 20);
   }
@@ -253,7 +284,17 @@
   });
 
   els.list.addEventListener('click', function (event) {
-    var btn = event.target.closest('.delete');
+    var target = event.target;
+    var btn = null;
+    if (target && target.closest) {
+      btn = target.closest('.delete');
+    } else {
+      var node = target;
+      while (node && node !== els.list) {
+        if (node.className && String(node.className).indexOf('delete') !== -1) { btn = node; break; }
+        node = node.parentNode;
+      }
+    }
     if (!btn) return;
     expenses = expenses.filter(function (e) { return e.id !== btn.dataset.id; });
     render();
@@ -280,22 +321,41 @@
   });
 
   els.exportBtn.addEventListener('click', function () {
-    var blob = new Blob([core.buildCsv(expenses)], { type: 'text/csv;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
+    var csv = core.buildCsv(expenses);
+    var url = null;
+    try {
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      if (window.URL && URL.createObjectURL) url = URL.createObjectURL(blob);
+    } catch (err) { url = null; }
+    if (!url) url = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'spend-story.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    if ('download' in a) {
+      a.download = 'spend-story.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } else {
+      /* Older iOS Safari ignores the download attribute; open the CSV instead. */
+      window.open(url, '_blank');
+    }
+    if (url.indexOf('blob:') === 0) {
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
   });
 
   var resizeTimer = null;
-  window.addEventListener('resize', function () {
+  function scheduleRedraw() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { drawWeekChart(); drawDonut(); }, 120);
-  });
+  }
+  window.addEventListener('resize', scheduleRedraw);
+  window.addEventListener('orientationchange', scheduleRedraw);
+  if (typeof ResizeObserver !== 'undefined') {
+    var chartObserver = new ResizeObserver(scheduleRedraw);
+    chartObserver.observe(els.weekChart);
+    chartObserver.observe(els.donutChart);
+  }
 
   render();
 })();
@@ -314,10 +374,39 @@
   if (!installBtn) return;
 
   var deferredPrompt = null;
-  var installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var standalone = false;
+  try {
+    standalone = (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  } catch (err) { standalone = false; }
+  var installed = standalone;
+
+  /* iOS Safari never fires beforeinstallprompt, so show Add-to-Home-Screen steps instead. */
+  var iosHint = document.getElementById('iosInstallHint');
+  var iosDismiss = document.getElementById('iosHintDismiss');
+  var ua = window.navigator.userAgent || '';
+  var isIOS = /iphone|ipad|ipod/i.test(ua) ||
+    (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+  var isIOSSafari = isIOS && !/crios|fxios|edgios|opios/i.test(ua);
+  var hintDismissed = false;
+  try { hintDismissed = localStorage.getItem('spendStory.iosHintDismissed') === '1'; } catch (err) { /* private mode */ }
+
+  function refreshIosHint() {
+    if (!iosHint) return;
+    iosHint.hidden = !(isIOSSafari && !installed && !deferredPrompt && !hintDismissed);
+  }
+  if (iosDismiss) {
+    iosDismiss.addEventListener('click', function () {
+      hintDismissed = true;
+      try { localStorage.setItem('spendStory.iosHintDismissed', '1'); } catch (err) { /* private mode */ }
+      refreshIosHint();
+    });
+  }
 
   function refreshInstallButton() {
     installBtn.hidden = installed || !deferredPrompt;
+    refreshIosHint();
   }
 
   window.addEventListener('beforeinstallprompt', function (event) {
